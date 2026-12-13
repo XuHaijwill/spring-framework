@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+description = "Personal module for debugging Spring Framework source code"
+
+// 支持 ./gradlew :my-spring-test:run --args=lifecycle 直接运行某个调试场景
+application {
+    mainClass = "com.example.debug.DebugApplication"
+}
+
+// 说明：本模块名不以 "spring-" 开头，不属于 moduleProjects，
+// 因此根 build.gradle 的 spring-module.gradle 约定不会应用到这里，
+// 也就没有 optional() 配置 —— 全部使用标准的 implementation / testImplementation。
+
+dependencies {
+    // 关键：依赖的是源码工程(project)而非二进制 jar，
+    // 这样在 IDE 里打断点可以直接 F7/F8 进入 Spring 源码。
+    implementation(project(":spring-core"))
+    implementation(project(":spring-beans"))
+    implementation(project(":spring-context"))
+    implementation(project(":spring-aop"))
+    implementation(project(":spring-expression"))
+    implementation(project(":spring-tx"))
+    implementation(project(":spring-jdbc"))
+
+    // AOP 场景需要 AspectJ（版本由根脚本 dependencyManagement 统一管理为 1.9.7）
+    implementation("org.aspectj:aspectjweaver")
+
+    // 测试依赖（根 build.gradle 的 javaProjects 约定已提供 JUnit5/AssertJ 等，
+    // 这里显式声明常用的几个，保证模块单独也能跑）
+    testImplementation("org.junit.jupiter:junit-jupiter-api")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine")
+    testImplementation("org.assertj:assertj-core")
+}
+
+// Windows 下 javac 默认 GBK；源码含中文注释/字符串，统一指定 UTF-8
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+}
+
+test {
+    useJUnitPlatform()
+    include(["**/*Tests.class", "**/*Test.class"])
+    systemProperty("testGroups", project.properties.get("testGroups"))
+}
